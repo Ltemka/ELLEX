@@ -3,3 +3,4 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,price INTEGER NOT NULL,stock INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),items TEXT NOT NULL,total INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 INSERT OR IGNORE INTO products VALUES ('auto','Усгүй авто цэвэрлэгч','AUTO',35000,0),('hair','Усгүй шампунь','PERSONAL',29000,0),('body','Усгүй бие угаагч','PERSONAL',32000,0),('pet','Нохой, муурны арчилгаа','PET',35000,0);
+CREATE TABLE IF NOT EXISTS registration_ids(user_id TEXT PRIMARY KEY REFERENCES users(id), fingerprint TEXT UNIQUE NOT NULL);
