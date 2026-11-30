@@ -27,7 +27,7 @@ const b=await request.json(),password=String(b.password||'');
 if(password.length<12||password.length>128)return json({error:'Нууц үг 12-128 тэмдэгттэй байна.'},400);
 const ip=request.headers.get('CF-Connecting-IP')||'unknown',bucket=await digest(path+':'+ip+':'+Math.floor(Date.now()/600000));
 const rate=await db.prepare('INSERT INTO auth_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,Date.now()+1200000).first();
-if(rate.attempts>10)return json({error:'Олон оролдлого хийсэн. 10 минутын дараа оролдоно уу.'},429);
+if(rate.attempts>(path==='register'?20:300))return json({error:'Олон оролдлого хийсэн. 10 минутын дараа оролдоно уу.'},429);
 await db.prepare('DELETE FROM auth_limits WHERE expires<?').bind(Date.now()).run();
 if(path==='register'){
 if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!env.PUBLIC_URL)return json({error:'И-мэйл баталгаажуулалт тохируулагдаагүй.'},503);
@@ -43,8 +43,12 @@ return json({pending:true},201);
 }
 const identifier=String(b.identifier||b.email||'').trim().toLowerCase().replace(/^\+976(?=\d{8}$)/,'');
 const u=await db.prepare('SELECT * FROM users WHERE email=? OR phone=?').bind(identifier,identifier).first();
+const accountBucket=await digest('login-account:'+(u?'id:'+u.id:'unknown:'+identifier)+':'+Math.floor(Date.now()/600000));
+const accountRate=await db.prepare('INSERT INTO auth_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(accountBucket,Date.now()+1200000).first();
+if(accountRate.attempts>10)return json({error:'Олон оролдлого хийсэн. Дараагийн 10 минутын интервалд дахин оролдоно уу.'},429);
 const candidate=await hash(password,u?.salt||'invalid');
 if(!u||!eq(candidate,u.hash))return json({error:'Утас, и-мэйл эсвэл нууц үг буруу.'},401);
+await db.prepare('DELETE FROM auth_limits WHERE bucket=?').bind(accountBucket).run();
 if(u.email_verified!==1||u.status!=='active')return json({error:'И-мэйлээ баталгаажуулна уу, эсвэл бүртгэлийн төлөвөө шалгана уу.'},403);
 const t=random();await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await digest(t),u.id,Date.now()+86400000*7).run();
 return json({user:{id:u.id,name:u.name,last_name:u.last_name,phone:u.phone,email:u.email,created_at:u.created_at}},200,{'Set-Cookie':'ellex_session='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800'});
