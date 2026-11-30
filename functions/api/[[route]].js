@@ -27,7 +27,7 @@ const b=await request.json(),password=String(b.password||'');
 if(password.length<12||password.length>128)return json({error:'Нууц үг 12-128 тэмдэгттэй байна.'},400);
 const ip=request.headers.get('CF-Connecting-IP')||'unknown',bucket=await digest(path+':'+ip+':'+Math.floor(Date.now()/600000));
 const rate=await db.prepare('INSERT INTO auth_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,Date.now()+1200000).first();
-if(rate.attempts>=7)return json({error:'Олон оролдлого хийсэн. 10 минутын дараа оролдоно уу.'},429);
+if(rate.attempts>10)return json({error:'Олон оролдлого хийсэн. 10 минутын дараа оролдоно уу.'},429);
 await db.prepare('DELETE FROM auth_limits WHERE expires<?').bind(Date.now()).run();
 if(path==='register'){
 if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!env.PUBLIC_URL)return json({error:'И-мэйл баталгаажуулалт тохируулагдаагүй.'},503);
