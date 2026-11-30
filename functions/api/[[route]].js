@@ -14,7 +14,7 @@ const user=session?await db.prepare("SELECT users.id,users.name,users.last_name,
 if(path==='products'&&method==='GET')return json((await db.prepare('SELECT * FROM products').all()).results);
 if(path==='me'&&method==='GET')return json({user});
 if(path==='logout'&&method==='POST'){if(session)await db.prepare('DELETE FROM sessions WHERE token=?').bind(session).run();return json({ok:true},200,{'Set-Cookie':'ellex_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'});}
-if(path==='auth-status'&&method==='GET')return json({registrationEnabled:!!(env.RESEND_API_KEY&&env.EMAIL_FROM&&env.PUBLIC_URL&&env.AUTH_ENABLED==='true')});
+if(path==='auth-status'&&method==='GET')return json({registrationEnabled:!!(env.RESEND_API_KEY&&env.EMAIL_FROM&&env.PUBLIC_URL&&env.AUTH_ENABLED==='true'&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY),siteKey:env.TURNSTILE_SITE_KEY||null});
 if(path==='verify'&&method==='POST'){
 const b=await request.json(),t=String(b.token||'');if(!/^[a-f0-9]{64}$/.test(t))return json({error:'Баталгаажуулах холбоос буруу.'},400);
 const th=await digest(t),now=Date.now();
@@ -29,6 +29,11 @@ const ip=request.headers.get('CF-Connecting-IP')||'unknown',bucket=await digest(
 const rate=await db.prepare('INSERT INTO auth_limits(bucket,attempts,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(bucket,Date.now()+1200000).first();
 if(rate.attempts>(path==='register'?20:300))return json({error:'Олон оролдлого хийсэн. 10 минутын дараа оролдоно уу.'},429);
 await db.prepare('DELETE FROM auth_limits WHERE expires<?').bind(Date.now()).run();
+if(!env.TURNSTILE_SITE_KEY||!env.TURNSTILE_SECRET_KEY||!env.PUBLIC_URL)return json({error:'Хамгаалалтын тохиргоо дутуу.'},503);
+const challenge=typeof b.turnstileToken==='string'?b.turnstileToken:'';
+if(!challenge||challenge.length>2048)return json({error:'Аюулгүй байдлын баталгаажуулалт шаардлагатай.'},400);
+let checked;try{const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:challenge,remoteip:ip})});checked=await response.json();}catch{return json({error:'Баталгаажуулах үйлчилгээ түр ажиллахгүй байна.'},503);}
+if(!checked.success||checked.hostname!==new URL(env.PUBLIC_URL).hostname||checked.action!==path)return json({error:'Аюулгүй байдлын шалгалт амжилтгүй. Дахин оролдоно уу.'},400);
 if(path==='register'){
 if(!env.RESEND_API_KEY||!env.EMAIL_FROM||!env.PUBLIC_URL)return json({error:'И-мэйл баталгаажуулалт тохируулагдаагүй.'},503);
 const email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim(),last=String(b.last_name||'').trim(),phone=String(b.phone||'').replace(/^\+976/,'').trim();
