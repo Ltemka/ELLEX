@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ELLEX Admin | Маркетинг</title>
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <header class="bar">
+    <a href="/" class="brand" aria-label="ELLEX дэлгүүр">ELLE<span>X</span><small>ADMIN</small></a>
+    <a class="back" href="/">Дэлгүүр рүү буцах</a>
+  </header>
+  <main>
+    <div class="page-head">
+      <div><p class="eyebrow">Админ / Маркетинг</p><h1>Шимтгэлийн тохиргоо</h1></div>
+      <span id="activeBadge" class="pill" hidden></span>
+    </div>
+    <section class="panel access" id="access" aria-live="polite">
+      <h2 id="accessTitle">Admin эрхийг шалгаж байна</h2>
+      <p id="accessText">Түр хүлээнэ үү.</p>
+      <a href="/" class="btn outline" id="loginLink" hidden>Нэвтрэх хуудас руу</a>
+      <button type="button" class="btn outline" id="retry" hidden>Дахин шалгах</button>
+    </section>
+    <div id="workspace" hidden>
+      <section class="overview" aria-label="Маркетингийн санхүүгийн хязгаар">
+        <div class="metric"><span>Өөрийн шимтгэлийн хязгаар</span><b>10%</b></div>
+        <div class="metric"><span>Шууд урилгын шимтгэлийн хязгаар</span><b>10%</b></div>
+        <div class="metric"><span>Урамшууллын хуримтлал</span><b>10%</b></div>
+        <div class="metric"><span>Нийт шимтгэл, урамшууллын хязгаар</span><b>30%</b></div>
+      </section>
+      <form id="policyForm" novalidate>
+        <section class="panel">
+          <div class="section-head"><div><h2>Өөрийн борлуулалтын шатлал</h2><p>Баталгаажсан бодит сарын борлуулалтын дүнгээр өөрийн шимтгэлийг тооцно.</p></div><button type="button" class="btn outline" id="addPersonal">+ Шатлал нэмэх</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Доод дүн (₮)</th><th>Дээд дүн (хүрэхгүй)</th><th>Шимтгэл (%)</th><th><span class="sr-only">Үйлдэл</span></th></tr></thead><tbody id="personalRows"></tbody></table></div>
+        </section>
+        <section class="panel">
+          <div class="section-head"><div><h2>Шууд урьсан борлуулагчийн шатлал</h2><p>Зөвхөн шууд урьсан хүний бодит борлуулалтын нийлбэр. Дараагийн үеийг оруулахгүй.</p></div><button type="button" class="btn outline" id="addDirect">+ Шатлал нэмэх</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Доод дүн (₮)</th><th>Дээд дүн (хүрэхгүй)</th><th>Шимтгэл (%)</th><th><span class="sr-only">Үйлдэл</span></th></tr></thead><tbody id="directRows"></tbody></table></div>
+          <div class="minimum">
+            <label class="check"><input type="checkbox" id="requiresMinimum"> Дам шимтгэлд өөрийн борлуулалтын доод болзол тавих</label>
+            <label class="field" id="minimumField">Өөрийн борлуулалтын доод хэмжээ (₮)<input type="number" id="personalMinimum" min="0" max="1000000000000" step="1" inputmode="numeric"></label>
+          </div>
+        </section>
+        <section class="panel grid-two">
+          <div>
+            <h2>Тооцооллын арга</h2>
+            <label class="field">Шимтгэл тооцох арга<select id="calculationMode"><option value="flat">Нийт дүнд хүрсэн шатлалын хувь</option><option value="marginal">Шатлал тус бүрийн өссөн дүнгээр</option></select></label>
+            <p class="subtle">Дээд хязгаар шатлал бүрд 10%. Хувийн хэрэглээний cashback-ийг энэ борлуулалтын болзолд оруулахгүй.</p>
+          </div>
+          <div>
+            <h2>Хэрэгжих хугацаа</h2>
+            <label class="field">Хэрэгжих сар (тухайн сарын 1-нээс)<input type="month" id="effectiveMonth" required></label>
+            <p class="subtle">Шинэ шатлал дараагийн сараас үйлчилнэ. Өмнөх сарын батлагдсан нөхцөлийг өөрчлөхгүй.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="section-head"><div><h2>Тооцооны туршилт</h2><p>Бодит олголт үүсгэхгүй.</p></div></div>
+          <div class="grid-two">
+            <label class="field">Өөрийн сарын борлуулалт (₮)<input type="number" id="previewPersonal" value="3200000" min="0" max="1000000000000" step="1" inputmode="numeric"></label>
+            <label class="field">Шууд урьсан хүмүүсийн сарын борлуулалт (₮)<input type="number" id="previewDirect" value="12000000" min="0" max="1000000000000" step="1" inputmode="numeric"></label>
+          </div>
+          <div id="previewError" class="error" role="status" hidden></div>
+          <div id="previewResults" class="preview-grid">
+            <div class="metric"><span id="personalRate">Өөрийн шимтгэл</span><b id="personalPay">—</b></div>
+            <div class="metric"><span id="directRate">Урилгын шимтгэл</span><b id="directPay">—</b></div>
+            <div class="metric highlight"><span>Нийт сарын шимтгэл</span><b id="totalPay">—</b></div>
+          </div>
+          <p id="eligibilityNote" class="subtle" role="status"></p>
+        </section>
+        <div class="savebar">
+          <div><p id="formStatus" role="status" aria-live="polite"></p><small>Хадгалсан хувилбарын түүх хадгалагдана.</small></div>
+          <div class="actions">
+            <button type="button" class="btn outline" id="reset">Сүүлд хадгалсанд буцаах</button>
+            <button type="submit" class="btn primary" id="save">Тохиргоог хадгалах</button>
+          </div>
+        </div>
+      </form>
+      <section class="panel history">
+        <div class="section-head"><div><h2>Хувилбарын түүх</h2><p id="historyDescription">Хадгалсан өөрчлөлтүүд</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>Хувилбар</th><th>Хэрэгжих сар</th><th>Үүсгэсэн огноо (UTC)</th><th>Төлөв</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./admin.mjs"></script>
+</body>
+</html>

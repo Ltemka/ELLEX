@@ -1,3 +1,4 @@
+import {handleCommissionAdmin,isAdminUser} from "../../lib/admin-commission.mjs";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...headers}});
 const enc=new TextEncoder();const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -11,8 +12,9 @@ if(method==='POST'&&request.headers.get('Origin')!==url.origin)return json({erro
 const token=(request.headers.get('Cookie')||'').match(/(?:^|;\s*)ellex_session=([a-f0-9]{64})(?:;|$)/)?.[1];
 const session=token?await digest(token):null;
 const user=session?await db.prepare("SELECT users.id,users.name,users.last_name,users.phone,users.email,users.created_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>? AND users.email_verified=1 AND users.status='active'").bind(session,Date.now()).first():null;
+if(path==='admin/commission-policy')return handleCommissionAdmin({request,env,db,user});
 if(path==='products'&&method==='GET')return json((await db.prepare('SELECT * FROM products').all()).results);
-if(path==='me'&&method==='GET')return json({user});
+if(path==='me'&&method==='GET')return json({user:user?{...user,isAdmin:isAdminUser(user,env)}:null});
 if(path==='logout'&&method==='POST'){if(session)await db.prepare('DELETE FROM sessions WHERE token=?').bind(session).run();return json({ok:true},200,{'Set-Cookie':'ellex_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'});}
 if(path==='auth-status'&&method==='GET')return json({registrationEnabled:!!(env.RESEND_API_KEY&&env.EMAIL_FROM&&env.PUBLIC_URL&&env.AUTH_ENABLED==='true'&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY),siteKey:env.TURNSTILE_SITE_KEY||null});
 if(path==='verify'&&method==='POST'){
@@ -56,7 +58,7 @@ if(!u||!eq(candidate,u.hash))return json({error:'Утас, и-мэйл эсвэ�
 await db.prepare('DELETE FROM auth_limits WHERE bucket=?').bind(accountBucket).run();
 if(u.email_verified!==1||u.status!=='active')return json({error:'И-мэйлээ баталгаажуулна уу, эсвэл бүртгэлийн төлөвөө шалгана уу.'},403);
 const t=random();await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await digest(t),u.id,Date.now()+86400000*7).run();
-return json({user:{id:u.id,name:u.name,last_name:u.last_name,phone:u.phone,email:u.email,created_at:u.created_at}},200,{'Set-Cookie':'ellex_session='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800'});
+return json({user:{id:u.id,name:u.name,last_name:u.last_name,phone:u.phone,email:u.email,created_at:u.created_at,isAdmin:isAdminUser(u,env)}},200,{'Set-Cookie':'ellex_session='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800'});
 }
 if(path==='orders'&&method==='GET'){if(!user)return json({error:'Нэвтэрнэ үү.'},401);return json((await db.prepare('SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC').bind(user.id).all()).results);}
 if(path==='orders'&&method==='POST'){if(!user)return json({error:'Нэвтэрнэ үү.'},401);const b=await request.json();if(!Array.isArray(b.items)||!b.items.length||b.items.length>30)return json({error:'Сагс буруу.'},400);let items=[],total=0;const seen=new Set();for(const i of b.items){if(seen.has(i.id)||!Number.isInteger(i.qty)||i.qty<1||i.qty>99)return json({error:'Тоо ширхэг буруу.'},400);seen.add(i.id);const p=await db.prepare('SELECT * FROM products WHERE id=?').bind(i.id).first();if(!p||p.stock<i.qty)return json({error:'Бараа бэлэн биш.'},409);items.push({id:p.id,name:p.name,price:p.price,qty:i.qty});total+=p.price*i.qty;}const id=crypto.randomUUID();await db.prepare('INSERT INTO orders(id,user_id,items,total) VALUES(?,?,?,?)').bind(id,user.id,JSON.stringify(items),total).run();return json({id,total,status:'pending'},201);}
