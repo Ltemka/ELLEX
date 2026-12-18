@@ -1,3 +1,4 @@
+import {buildCatalogOrder} from "../../lib/catalog-orders.mjs";
 import {handleCommissionAdmin,isAdminUser} from "../../lib/admin-commission.mjs";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...headers}});
 const enc=new TextEncoder();const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
@@ -61,6 +62,14 @@ const t=random();await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(awa
 return json({user:{id:u.id,name:u.name,last_name:u.last_name,phone:u.phone,email:u.email,created_at:u.created_at,isAdmin:isAdminUser(u,env)}},200,{'Set-Cookie':'ellex_session='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800'});
 }
 if(path==='orders'&&method==='GET'){if(!user)return json({error:'Нэвтэрнэ үү.'},401);return json((await db.prepare('SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC').bind(user.id).all()).results);}
-if(path==='orders'&&method==='POST'){if(!user)return json({error:'Нэвтэрнэ үү.'},401);const b=await request.json();if(!Array.isArray(b.items)||!b.items.length||b.items.length>30)return json({error:'Сагс буруу.'},400);let items=[],total=0;const seen=new Set();for(const i of b.items){if(seen.has(i.id)||!Number.isInteger(i.qty)||i.qty<1||i.qty>99)return json({error:'Тоо ширхэг буруу.'},400);seen.add(i.id);const p=await db.prepare('SELECT * FROM products WHERE id=?').bind(i.id).first();if(!p||p.stock<i.qty)return json({error:'Бараа бэлэн биш.'},409);items.push({id:p.id,name:p.name,price:p.price,qty:i.qty});total+=p.price*i.qty;}const id=crypto.randomUUID();await db.prepare('INSERT INTO orders(id,user_id,items,total) VALUES(?,?,?,?)').bind(id,user.id,JSON.stringify(items),total).run();return json({id,total,status:'pending'},201);}
+if(path==='orders'&&method==='POST'){
+ if(!user)return json({error:'Нэвтэрнэ үү.'},401);
+ const b=await request.json();
+ const order=await buildCatalogOrder(b,id=>db.prepare('SELECT * FROM products WHERE id=?').bind(id).first());
+ if(order.error)return json({error:order.error},order.httpStatus);
+ const id=crypto.randomUUID();
+ await db.prepare('INSERT INTO orders(id,user_id,items,total,status) VALUES(?,?,?,?,?)').bind(id,user.id,JSON.stringify(order.items),order.total,order.status).run();
+ return json({id,total:order.total,status:order.status},201);
+}
 return json({error:'Not found'},404);
 }catch(e){return json({error:'Системийн алдаа. Дахин оролдоно уу.'},500);}}

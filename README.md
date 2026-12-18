@@ -72,3 +72,7 @@ The generated hero and four catalog thumbnails are WebP assets embedded in
 ## Single canonical site
 
 All future storefront, account, and admin changes should be made on `main` and published through the existing Cloudflare Pages production project at https://ellex-502.pages.dev/. `/account/` and `/admin/` are paths on the same site, not separate websites. Historical branches are retained only as source history; do not maintain separate public storefronts. The live D1 database remains unchanged by the consolidation.
+
+
+## Catalog examples and preorder
+Each of the 54 catalog products includes an original illustrative image and item-specific description. Supplier specifications, stock and final price are not established by the examples. A verified user can create a preorder with explicit acknowledgement even when stock is insufficient. Such an order has an explicit `preorder` status, no payment and no inventory or commission update. Server calculates totals from D1; no stock fabrication. Build catalog photography rules are in `store/catalog-photos-a.css` and `store/catalog-photos-b.css`. 
