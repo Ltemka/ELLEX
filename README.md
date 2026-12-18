@@ -57,3 +57,17 @@ read-only mock dashboard via `/account/?demo=1`; the production hostname cannot 
 mock mode. All sample values are fictional, and demo mode does not contact an API.
 
 Tests: `node --test tests/*.test.mjs`.
+
+## ELLEX storefront redesign
+
+The storefront uses an original ELLEX brand direction with category navigation,
+search, product details and sort controls, shopping cart, account sign-in and
+links to the customer cabinet, business overview and FAQs. The existing verified
+session, Turnstile, registration, and order APIs are retained. Catalog content
+remains a test catalog; product imagery depicts clearly marked fictional ELLEX
+packaging concepts, not confirmed product data. Preview has no D1 binding, and
+checkout is disabled there. No new production data, referral tracking, actual
+compensation policy or payments are activated in this change.
+
+The generated hero and four catalog thumbnails are WebP assets embedded in
+`store/visuals.css` for the preview. All imagery is original, not Amway imagery.
