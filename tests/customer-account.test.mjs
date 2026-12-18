@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {money,statusInfo,normalizeOrders,summarize,filterOrders,dateLabel} from '../account/data.mjs';
+const orders=normalizeOrders([{id:'a',items:'[{"name":"Усгүй шампунь","qty":2}]',total:58000,status:'paid',created_at:'2026-12-17 20:30:00'},{id:'b',items:'[]',total:35000,status:'cancelled'},{id:'c',items:'not json',total:10000,status:'pending'}]);
+test('totals are order totals, cancelled orders excluded, pending counted',()=>{assert.deepEqual(summarize(orders),{count:3,total:68000,pending:1});assert.deepEqual(summarize([]),{count:0,total:0,pending:0});assert.equal(summarize(normalizeOrders([{id:'x',total:-1,status:'pending'}])).total,null);assert.equal(money(null),'—')});
+test('search matches item name and order ID, with status filter',()=>{assert.deepEqual(filterOrders(orders,{search:'ШАМПУНЬ'}).map(x=>x.id),['a']);assert.deepEqual(filterOrders(orders,{search:'c',status:'pending'}).map(x=>x.id),['c']);assert.deepEqual(filterOrders(orders,{status:'cancelled'}).map(x=>x.id),['b'])});
+test('invalid items omitted; unknown status treated as unknown',()=>{assert.deepEqual(orders[2].items,[]);assert.deepEqual(statusInfo('not-known'),['Бусад төлөв','neutral']);assert.throws(()=>normalizeOrders(null))});
+test('displayed order dates use Ulaanbaatar time',()=>{assert.match(dateLabel(orders[0].created_at),/18/);assert.equal(dateLabel('bad'),'—')});
