@@ -44,3 +44,16 @@ and ledger controls before being enabled. Personal consumption cashback is separ
 
 Run the dependency-free tests using Node 22.13 or newer:
 `node --test tests/commission-policy.test.mjs`.
+
+## Customer cabinet
+
+`/account/` is a responsive, verified-session-only customer page. It uses `/api/me`
+and `/api/orders` to show the customer's own profile, order history, search, status
+filters and actual order totals (not payment or commission totals). No new production
+schema or payout calculation is needed. Referral/retail-sales data and commissions
+remain explicitly unavailable until their underlying business records and settlement
+logic are implemented. The Pages preview deployments can display a clearly labeled,
+read-only mock dashboard via `/account/?demo=1`; the production hostname cannot enter
+mock mode. All sample values are fictional, and demo mode does not contact an API.
+
+Tests: `node --test tests/*.test.mjs`.
